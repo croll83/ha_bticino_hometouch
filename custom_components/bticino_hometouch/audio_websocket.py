@@ -15,6 +15,8 @@ from typing import TYPE_CHECKING
 from aiohttp import web, WSMsgType
 from homeassistant.components.http import HomeAssistantView
 
+from .const import DOMAIN
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from .coordinator import BticinoCoordinator
@@ -38,8 +40,24 @@ class AudioWebSocketView(HomeAssistantView):
     def __init__(self, hass: HomeAssistant, coordinator: BticinoCoordinator):
         """Initialize the WebSocket view."""
         self._hass = hass
-        self._coordinator = coordinator
+        # Resolve the coordinator per request: aiohttp keeps the first view
+        # registered for this URL, but a reload (e.g. options saved) creates a
+        # new coordinator and the old one has no SIP client / audio anymore.
+        self._entry_id = coordinator.entry.entry_id
         self._active_connections: list[web.WebSocketResponse] = []
+
+    @property
+    def _coordinator(self) -> BticinoCoordinator | None:
+        """Return the live coordinator (the current one after a reload)."""
+        domain_data = self._hass.data.get(DOMAIN, {})
+        coordinator = domain_data.get(self._entry_id)
+        if coordinator is None:
+            # Entry removed and re-added without restart: use any live one
+            coordinator = next(
+                (v for v in domain_data.values() if hasattr(v, "get_audio_handler")),
+                None,
+            )
+        return coordinator
 
     async def get(self, request: web.Request) -> web.WebSocketResponse:
         """Handle WebSocket connection."""
@@ -76,7 +94,8 @@ class AudioWebSocketView(HomeAssistantView):
         self._active_connections.append(ws)
 
         # Get the audio handler from coordinator
-        audio_handler = self._coordinator.get_audio_handler()
+        coordinator = self._coordinator
+        audio_handler = coordinator.get_audio_handler() if coordinator else None
 
         if not audio_handler:
             _LOGGER.warning("No active audio handler - call not in progress?")

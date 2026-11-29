@@ -11,6 +11,7 @@ Tutte le modifiche significative a questo progetto saranno documentate in questo
 ### Modificato
 
 - Salvare le opzioni ora ricarica l'integrazione (solo se qualcosa è cambiato), così pulsanti e telecamere seguono subito numero e indirizzi; prima serviva un riavvio o un "Ricarica" manuale. I pulsanti luce scale di indirizzi rimossi vengono eliminati dal registro entità.
+- Le viste HTTP (WebSocket audio e proxy WebRTC) vengono registrate una sola volta per avvio di HA: con la ricarica automatica ogni salvataggio delle opzioni aggiungeva route duplicate e aiohttp continuava a servire la prima, legata al coordinator ormai fermo (audio bidirezionale senza chiamata attiva fino al riavvio). Il WebSocket audio ora legge il coordinator attivo a ogni connessione.
 - `strings.json` riallineato a `translations/en.json` (mancavano codice appartamento e indirizzi serrature).
 
 ---

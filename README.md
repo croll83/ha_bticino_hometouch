@@ -212,6 +212,7 @@ The stair light ("luce scale") and other auxiliary activations of the door entry
 To add them, open the integration options (**Settings → Devices & Services → BTicino Hometouch → Configure**) and fill in **Auxiliary Activation Addresses (stair light)** with the full OpenWebNet addresses, comma-separated, in the same `{Gateway_ID}{Address}` format as the lock addresses (e.g. `20`, or `20, 25` for two activations).
 
 - One button is created per address: `button.bticino_hometouch_stair_light_1`, `button.bticino_hometouch_stair_light_2`, ... in the order you entered them. For address `20` a press sends `*8*21*20##` + `*8*22*20##`.
+- Each button stays tied to its address: if you later reorder or remove addresses, an existing button keeps its entity ID while its number in the name follows the new order (rename it in Home Assistant if that bothers you).
 - Saving the options reloads the integration, so buttons appear or disappear right away. Clear the field to remove them.
 - The button uses the same SIP connection as the locks (reconnect before sending, one retry on failure).
 - Only whole numbers separated by commas are accepted; anything else is rejected with an error in the form.

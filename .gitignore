@@ -119,6 +119,8 @@ Thumbs.db
 sip_test.py
 test_*.py
 *_test.py
+# ...but keep the real test suite
+!tests/test_*.py
 
 # Certificates (sensitive)
 *.pem

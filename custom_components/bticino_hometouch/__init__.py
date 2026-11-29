@@ -66,12 +66,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Start SIP client
     await coordinator.async_start_sip()
 
-    # Register audio WebSocket endpoint
-    from .audio_websocket import setup_audio_websocket
-    setup_audio_websocket(hass, coordinator)
+    # Register HTTP views once per HA run: routes cannot be removed, so a
+    # reload (now triggered by saving the options) would otherwise stack
+    # duplicate routes, and aiohttp always serves the first one registered.
+    if not hass.data[DOMAIN].get("http_views_registered"):
+        # Audio WebSocket endpoint
+        from .audio_websocket import setup_audio_websocket
+        setup_audio_websocket(hass, coordinator)
 
-    # Register WebRTC proxy view for HTTPS support
-    hass.http.register_view(Go2RTCWebRTCProxyView())
+        # WebRTC proxy view for HTTPS support
+        hass.http.register_view(Go2RTCWebRTCProxyView())
+        hass.data[DOMAIN]["http_views_registered"] = True
 
     # Schedule certificate renewal check
     async def check_certificate_renewal(now: datetime) -> None:
