@@ -9,14 +9,16 @@
           "password": "Password",
           "gateway_mac": "Gateway MAC Address",
           "num_cameras": "Number of Outdoor Stations",
-          "num_locks": "Number of Locks"
+          "num_locks": "Number of Locks",
+          "apartment_code": "Apartment Code (optional)"
         },
         "data_description": {
           "email": "Your BTicino account email",
           "password": "Your BTicino account password",
           "gateway_mac": "MAC address of your gateway (e.g., 00:03:50:B2:0E:1F)",
           "num_cameras": "How many outdoor stations/cameras do you have?",
-          "num_locks": "How many door locks do you have?"
+          "num_locks": "How many door locks do you have?",
+          "apartment_code": "OpenWebNet apartment/unit code for door commands (leave empty if unsure)"
         }
       }
     },
@@ -40,13 +42,29 @@
         "data": {
           "num_cameras": "Number of Outdoor Stations",
           "num_locks": "Number of Locks",
-          "gateway_address": "Gateway Local IP Address (optional)",
-          "public_ip": "Public IP Address (for video streaming)"
+          "lock_addresses": "Lock Addresses",
+          "aux_addresses": "Auxiliary Activation Addresses (stair light)",
+          "gateway_address": "Gateway Local IP",
+          "public_ip": "Public IP (NAT)"
         },
         "data_description": {
-          "gateway_address": "Local IP address of your gateway, if known",
-          "public_ip": "Your public IP address for video NAT traversal. Leave empty to auto-detect. Required if you have port forwarding configured (ports 21001-21010 and 22001-22010)."
+          "num_cameras": "How many cameras/outdoor stations in your system",
+          "num_locks": "How many locks/door openers you have (e.g. gate, main door, apartment door)",
+          "lock_addresses": "Full OpenWebNet addresses. Format: Gateway_ID + Lock_Address. E.g. if gateway ID is '2' and locks have addresses 0, 1, 6 → enter '20, 21, 26'",
+          "aux_addresses": "Full OpenWebNet addresses for auxiliary activations such as the stair light, comma-separated (same format as the lock addresses, e.g. '20'). One button per address, sending `*8*21*WHERE##` + `*8*22*WHERE##` (e.g. `*8*21*20##`). Leave empty for none",
+          "gateway_address": "Local IP of BTicino gateway on your network (e.g. 192.168.1.50). Used for direct video connection",
+          "public_ip": "Your public internet IP, needed if HA is behind NAT to receive video. Leave empty for auto-detection"
         }
+      }
+    },
+    "error": {
+      "invalid_aux_addresses": "Invalid auxiliary activation addresses: use comma-separated whole numbers, e.g. '20' or '20, 25'"
+    }
+  },
+  "entity": {
+    "button": {
+      "stair_light": {
+        "name": "Stair light {index}"
       }
     }
   }

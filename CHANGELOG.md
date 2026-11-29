@@ -2,6 +2,19 @@
 
 Tutte le modifiche significative a questo progetto saranno documentate in questo file.
 
+## [4.6.0b1] - 2026-11-29
+
+### Aggiunto
+
+- **Luce scale / attivazioni ausiliarie** (issue #2): nuova opzione "Indirizzi Attivazioni Ausiliarie (luce scale)" accanto agli indirizzi serrature, nello stesso formato (indirizzi OpenWebNet completi separati da virgola, es. `20`). Per ogni indirizzo viene creato un pulsante `button.bticino_hometouch_stair_light_N` che invia `*8*21*<where>##` + `*8*22*<where>##`. Usa la stessa connessione SIP delle serrature (riconnessione prima dell'invio e un solo tentativo ripetuto), senza nuovi loop o task in background. Un valore non valido viene segnalato nel form invece di essere scartato.
+
+### Modificato
+
+- Salvare le opzioni ora ricarica l'integrazione (solo se qualcosa è cambiato), così pulsanti e telecamere seguono subito numero e indirizzi; prima serviva un riavvio o un "Ricarica" manuale. I pulsanti luce scale di indirizzi rimossi vengono eliminati dal registro entità.
+- `strings.json` riallineato a `translations/en.json` (mancavano codice appartamento e indirizzi serrature).
+
+---
+
 ## [4.5.4] - 2026-11-28
 
 ### Risolto

@@ -33,6 +33,7 @@ Setup is identical: just enter your BTicino account **email + password**. The in
 - **Auto Certificate Renewal**: Certificates are automatically renewed 30 days before expiry
 - **WebRTC Video Streaming**: Low-latency video via go2rtc with WebRTC
 - **Door Unlock**: Unlock doors directly from Home Assistant
+- **Stair Light / Auxiliary Activations**: One button per configured address to switch on the stair light (or any other auxiliary activation)
 - **Custom Lovelace Card**: Beautiful card with video popup and door controls
 - **Incoming Call Notification**: Banner displayed when someone rings the doorbell
 - **Doorbell Sensor**: Binary sensor that activates when someone rings
@@ -113,6 +114,7 @@ show_title: true
 | `button.citofono_view_video_station_N` | Button | Start video call to station N |
 | `button.citofono_unlock_door_N` | Button | Unlock door N |
 | `button.citofono_hangup_call` | Button | Hangup current call |
+| `button.bticino_hometouch_stair_light_N` | Button | Auxiliary activation N (stair light), only if configured in the options |
 | `camera.bticino_camera_N` | Camera | Camera N entity |
 | `binary_sensor.bticino_hometouch_doorbell` | Binary Sensor | Doorbell ring detection |
 | `binary_sensor.bticino_hometouch_connection` | Binary Sensor | SIP connection status |
@@ -200,6 +202,19 @@ Example: For a gateway with ID `2` and locks at addresses `0`, `1`, `6`:
 4. Combine them: full address = `{Gateway_ID}{Lock_Address}`
 
 Configure these addresses in the integration options under "Lock Addresses" (comma-separated, e.g., `20, 21, 26`)
+
+### Stair Light (Auxiliary Activations)
+
+The stair light ("luce scale") and other auxiliary activations of the door entry system are driven like a lock, but with a different OpenWebNet pair:
+
+- Auxiliary activation: `*8*21*{WHERE}##` (on) followed by `*8*22*{WHERE}##` (release)
+
+To add them, open the integration options (**Settings → Devices & Services → BTicino Hometouch → Configure**) and fill in **Auxiliary Activation Addresses (stair light)** with the full OpenWebNet addresses, comma-separated, in the same `{Gateway_ID}{Address}` format as the lock addresses (e.g. `20`, or `20, 25` for two activations).
+
+- One button is created per address: `button.bticino_hometouch_stair_light_1`, `button.bticino_hometouch_stair_light_2`, ... in the order you entered them. For address `20` a press sends `*8*21*20##` + `*8*22*20##`.
+- Saving the options reloads the integration, so buttons appear or disappear right away. Clear the field to remove them.
+- The button uses the same SIP connection as the locks (reconnect before sending, one retry on failure).
+- Only whole numbers separated by commas are accepted; anything else is rejected with an error in the form.
 
 ## Troubleshooting
 

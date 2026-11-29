@@ -43,6 +43,7 @@
           "num_cameras": "Numero di Posti Esterni",
           "num_locks": "Numero di Serrature",
           "lock_addresses": "Indirizzi Serrature",
+          "aux_addresses": "Indirizzi Attivazioni Ausiliarie (luce scale)",
           "gateway_address": "IP Locale Gateway",
           "public_ip": "IP Pubblico (NAT)"
         },
@@ -50,9 +51,20 @@
           "num_cameras": "Quante telecamere/posti esterni hai nel sistema",
           "num_locks": "Quante serrature/apriporta hai (es. cancello, portone, porta)",
           "lock_addresses": "Indirizzi OpenWebNet completi. Formato: ID_Gateway + Indirizzo_Serratura. Es: se il gateway ha ID '2' e le serrature hanno indirizzi 0, 1, 6 → inserisci '20, 21, 26'",
+          "aux_addresses": "Indirizzi OpenWebNet completi delle attivazioni ausiliarie come la luce scale, separati da virgola (stesso formato degli indirizzi serrature, es. '20'). Un pulsante per indirizzo, che invia `*8*21*WHERE##` + `*8*22*WHERE##` (es. `*8*21*20##`). Lascia vuoto se non ne hai",
           "gateway_address": "IP locale del gateway BTicino sulla tua rete (es. 192.168.1.50). Serve per la connessione video diretta",
           "public_ip": "Il tuo IP pubblico internet, necessario se HA è dietro NAT per ricevere il video. Lascia vuoto per auto-rilevamento"
         }
+      }
+    },
+    "error": {
+      "invalid_aux_addresses": "Indirizzi attivazioni ausiliarie non validi: usa numeri interi separati da virgola, es. '20' oppure '20, 25'"
+    }
+  },
+  "entity": {
+    "button": {
+      "stair_light": {
+        "name": "Luce scale {index}"
       }
     }
   }

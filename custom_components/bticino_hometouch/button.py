@@ -7,6 +7,7 @@ from typing import Any
 from homeassistant.components.button import ButtonEntity, ButtonDeviceClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -32,6 +33,12 @@ async def async_setup_entry(
     # Add door lock buttons
     for lock_id in range(1, coordinator.num_locks + 1):
         entities.append(BticinoDoorLockButton(coordinator, entry, lock_id))
+
+    # Auxiliary activations (stair light): one button per configured address
+    aux_addresses = coordinator.aux_addresses
+    for index, address in enumerate(aux_addresses, start=1):
+        entities.append(BticinoAuxActivationButton(coordinator, entry, index, address))
+    _async_remove_stale_aux_buttons(hass, entry, aux_addresses)
 
     # Add call control buttons
     entities.append(BticinoHangupCallButton(coordinator, entry))
@@ -88,6 +95,78 @@ class BticinoDoorLockButton(CoordinatorEntity, ButtonEntity):
         success = await self.coordinator.async_unlock_door(self._lock_id)
         if not success:
             _LOGGER.error("Failed to unlock door %d", self._lock_id)
+
+
+def _aux_unique_id(entry: ConfigEntry, address: int) -> str:
+    """Unique ID of an auxiliary activation button (bound to the address)."""
+    return f"{entry.entry_id}_aux_{address}"
+
+
+def _async_remove_stale_aux_buttons(
+    hass: HomeAssistant, entry: ConfigEntry, aux_addresses: list[int]
+) -> None:
+    """Drop registry entries of auxiliary buttons whose address was removed."""
+    registry = er.async_get(hass)
+    prefix = f"{entry.entry_id}_aux_"
+    keep = {_aux_unique_id(entry, address) for address in aux_addresses}
+    for reg_entry in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if (
+            reg_entry.domain == "button"
+            and reg_entry.unique_id.startswith(prefix)
+            and reg_entry.unique_id not in keep
+        ):
+            _LOGGER.info("Removing auxiliary activation button %s", reg_entry.entity_id)
+            registry.async_remove(reg_entry.entity_id)
+
+
+class BticinoAuxActivationButton(CoordinatorEntity, ButtonEntity):
+    """Button for an auxiliary activation (e.g. stair light): *8*21 + *8*22."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "stair_light"
+
+    def __init__(
+        self,
+        coordinator: BticinoCoordinator,
+        entry: ConfigEntry,
+        index: int,
+        address: int,
+    ) -> None:
+        """Initialize the button."""
+        super().__init__(coordinator)
+        self._index = index
+        self._address = address
+        self._attr_unique_id = _aux_unique_id(entry, address)
+        self._attr_translation_placeholders = {"index": str(index)}
+        self._attr_icon = "mdi:stairs"
+        # Force specific entity_id regardless of device name (like the locks)
+        self.entity_id = f"button.bticino_hometouch_stair_light_{index}"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device info."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.coordinator.entry.entry_id)},
+            name="BTicino Hometouch",
+            manufacturer="BTicino",
+            model="Door Entry Touch",
+        )
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return extra state attributes."""
+        return {
+            "address": self._address,
+        }
+
+    async def async_press(self) -> None:
+        """Handle button press."""
+        _LOGGER.info("Activating stair light %d (address %d)", self._index, self._address)
+        success = await self.coordinator.async_activate_aux(self._address)
+        if not success:
+            _LOGGER.error(
+                "Failed to activate stair light %d (address %d)", self._index, self._address
+            )
 
 
 class BticinoHangupCallButton(CoordinatorEntity, ButtonEntity):

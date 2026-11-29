@@ -26,6 +26,7 @@ from .const import (
     CONF_NUM_LOCKS,
     CONF_LOCK_COMMANDS,
     CONF_LOCK_ADDRESSES,
+    CONF_AUX_ADDRESSES,
     CONF_APARTMENT_CODE,
     CONF_PUBLIC_IP,
     EVENT_INCOMING_CALL,
@@ -35,6 +36,8 @@ from .const import (
     DEFAULT_NUM_LOCKS,
     DEFAULT_APARTMENT_CODE,
     DEFAULT_LOCK_ADDRESSES,
+    DEFAULT_AUX_ADDRESSES,
+    AUX_COMMAND_TYPE,
 )
 from .sip_client import SIPClient, SIPConfig, SIPCall, CallState, MediaMode
 from .const import CONF_DEVICE_TYPE, DEFAULT_DEVICE_TYPE, SIP_RECIPIENT_BY_TYPE
@@ -74,6 +77,9 @@ class BticinoCoordinator(DataUpdateCoordinator):
         self._num_locks = self._config.get(CONF_NUM_LOCKS, DEFAULT_NUM_LOCKS)
         self._lock_commands = self._config.get(CONF_LOCK_COMMANDS, ["A", "A", "A"])
         self._lock_addresses = self._config.get(CONF_LOCK_ADDRESSES, DEFAULT_LOCK_ADDRESSES)
+        self._aux_addresses: list[int] = list(
+            self._config.get(CONF_AUX_ADDRESSES, DEFAULT_AUX_ADDRESSES)
+        )
 
         # State for each outdoor station/camera
         self._station_states: dict[int, IntercomState] = {
@@ -571,8 +577,14 @@ class BticinoCoordinator(DataUpdateCoordinator):
             _LOGGER.error("SIP reconnect failed: %s", err)
             return False
 
-    async def async_unlock_door(self, lock_id: int) -> bool:
-        """Unlock a door."""
+    async def _async_send_command_pair(
+        self, where: int, command_type: str, what: str
+    ) -> bool:
+        """Send an OpenWebNet open/close pair on a live SIP connection.
+
+        Shared by door locks and auxiliary activations (stair light): same
+        reconnect-before-send and single forced retry, no extra tasks or loops.
+        """
         if not self._sip_client:
             _LOGGER.error("SIP client not initialized")
             return False
@@ -580,9 +592,22 @@ class BticinoCoordinator(DataUpdateCoordinator):
         # Ensure a live, registered SIP connection before sending — a stale TLS
         # socket (registered=True but dead) would otherwise swallow the command.
         if not await self._ensure_sip_ready():
-            _LOGGER.error("Cannot unlock door %d: SIP reconnect failed", lock_id)
+            _LOGGER.error("Cannot activate %s: SIP reconnect failed", what)
             return False
 
+        success = await self._sip_client.send_door_unlock(where, command_type)
+
+        if not success:
+            # Stale-but-"healthy" case: force a fresh reconnect and retry once,
+            # mirroring how the BTicino app re-registers on every open.
+            _LOGGER.warning("%s command failed, forcing reconnect and retrying once", what)
+            if await self._ensure_sip_ready(force=True):
+                success = await self._sip_client.send_door_unlock(where, command_type)
+
+        return success
+
+    async def async_unlock_door(self, lock_id: int) -> bool:
+        """Unlock a door."""
         # Get command type for this lock
         if lock_id < 1 or lock_id > len(self._lock_commands):
             command_type = "A"
@@ -598,14 +623,9 @@ class BticinoCoordinator(DataUpdateCoordinator):
             lock_address = lock_id
             _LOGGER.info("Lock %d -> address %d (using lock_id as address, no config)", lock_id, lock_address)
 
-        success = await self._sip_client.send_door_unlock(lock_address, command_type)
-
-        if not success:
-            # Stale-but-"healthy" case: force a fresh reconnect and retry once,
-            # mirroring how the BTicino app re-registers on every open.
-            _LOGGER.warning("Door %d unlock failed, forcing reconnect and retrying once", lock_id)
-            if await self._ensure_sip_ready(force=True):
-                success = await self._sip_client.send_door_unlock(lock_address, command_type)
+        success = await self._async_send_command_pair(
+            lock_address, command_type, f"door {lock_id}"
+        )
 
         if success:
             # Fire event for UI feedback (200 OK received from door station)
@@ -617,6 +637,19 @@ class BticinoCoordinator(DataUpdateCoordinator):
             )
             _LOGGER.info("Door %d unlocked successfully (200 OK received)", lock_id)
 
+        return success
+
+    async def async_activate_aux(self, address: int) -> bool:
+        """Trigger an auxiliary activation (e.g. stair light).
+
+        Sends *8*21*<address>## followed by *8*22*<address>##.
+        """
+        _LOGGER.info("Auxiliary activation -> address %d", address)
+        success = await self._async_send_command_pair(
+            address, AUX_COMMAND_TYPE, f"auxiliary activation {address}"
+        )
+        if success:
+            _LOGGER.info("Auxiliary activation %d sent successfully (200 OK received)", address)
         return success
 
     async def async_answer_call(self) -> bool:
@@ -907,6 +940,11 @@ class BticinoCoordinator(DataUpdateCoordinator):
     def num_locks(self) -> int:
         """Return number of locks."""
         return self._num_locks
+
+    @property
+    def aux_addresses(self) -> list[int]:
+        """Return the configured auxiliary activation addresses (stair light)."""
+        return self._aux_addresses
 
     @property
     def active_camera(self) -> int | None:

@@ -13,6 +13,10 @@ CONF_APARTMENT_CODE = "apartment_code"
 # Lock addresses - maps lock_id to OpenWebNet address
 CONF_LOCK_ADDRESSES = "lock_addresses"
 
+# Auxiliary activation addresses (e.g. stair light) - one button per address,
+# sent with the *8*21 / *8*22 pair (command type "B")
+CONF_AUX_ADDRESSES = "aux_addresses"
+
 # Configuration keys - Auto-discovered/generated
 CONF_SIP_SERVER = "sip_server"
 CONF_SIP_PORT = "sip_port"
@@ -43,6 +47,8 @@ DEFAULT_NUM_LOCKS = 1
 DEFAULT_DEVICE_NAME = "HomeAssistant"
 DEFAULT_APARTMENT_CODE = ""  # Empty means no apartment code in command
 DEFAULT_LOCK_ADDRESSES = []  # Empty means use lock_id as address (1, 2, 3...)
+DEFAULT_AUX_ADDRESSES = []  # Empty means no auxiliary activation buttons
+AUX_COMMAND_TYPE = "B"  # *8*21*<where>## + *8*22*<where>##
 
 # BTicino API
 BTICINO_API_BASE = "https://www.myhomeweb.com"

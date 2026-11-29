@@ -52,6 +52,7 @@ from .const import (
     CONF_CERT_EXPIRY,
     CONF_LOCK_COMMANDS,
     CONF_LOCK_ADDRESSES,
+    CONF_AUX_ADDRESSES,
     CONF_PUBLIC_IP,
     DEFAULT_SIP_SERVER,
     DEFAULT_SIP_PORT,
@@ -59,6 +60,7 @@ from .const import (
     DEFAULT_NUM_LOCKS,
     DEFAULT_APARTMENT_CODE,
     DEFAULT_LOCK_ADDRESSES,
+    DEFAULT_AUX_ADDRESSES,
 )
 from .bticino_api import BticinoApi, BticinoAuthError, BticinoProvisioningError
 
@@ -96,6 +98,26 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
         ),
     }
 )
+
+
+def parse_aux_addresses(value: str) -> list[int]:
+    """Parse comma-separated auxiliary activation addresses (e.g. "20, 25").
+
+    Same format as the lock addresses (full OpenWebNet WHERE, integers).
+    Duplicates are dropped (one button per address). Raises ValueError on
+    anything that is not a non-negative integer.
+    """
+    addresses: list[int] = []
+    for part in (value or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if not part.isdigit():
+            raise ValueError(part)
+        address = int(part)
+        if address not in addresses:
+            addresses.append(address)
+    return addresses
 
 
 async def validate_and_provision(
@@ -227,7 +249,17 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Manage the options."""
+        errors: dict[str, str] = {}
+        aux_addresses: list[int] | None = None
         if user_input is not None:
+            try:
+                aux_addresses = parse_aux_addresses(
+                    user_input.get(CONF_AUX_ADDRESSES, "")
+                )
+            except ValueError:
+                errors[CONF_AUX_ADDRESSES] = "invalid_aux_addresses"
+
+        if user_input is not None and not errors:
             # Update config entry data
             new_data = {**self.config_entry.data}
             new_data[CONF_NUM_CAMERAS] = int(user_input[CONF_NUM_CAMERAS])
@@ -258,6 +290,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             else:
                 new_data[CONF_LOCK_ADDRESSES] = []
 
+            # Auxiliary activations (stair light): one button per address
+            new_data[CONF_AUX_ADDRESSES] = aux_addresses or []
+
             # Update gateway address if provided
             if user_input.get(CONF_GATEWAY_ADDRESS):
                 new_data[CONF_GATEWAY_ADDRESS] = user_input[CONF_GATEWAY_ADDRESS]
@@ -265,14 +300,31 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             # Update public IP for NAT traversal
             new_data[CONF_PUBLIC_IP] = user_input.get(CONF_PUBLIC_IP, "")
 
+            changed = new_data != dict(self.config_entry.data)
             self.hass.config_entries.async_update_entry(
                 self.config_entry, data=new_data
             )
+            if changed:
+                # Reload so buttons/cameras follow the new counts and addresses
+                # (the coordinator reads entry.data only at setup). Unload stops
+                # the SIP client intentionally, setup starts exactly one new one.
+                self.hass.config_entries.async_schedule_reload(
+                    self.config_entry.entry_id
+                )
             return self.async_create_entry(title="", data={})
 
         # Convert lock addresses list to comma-separated string for display
         current_lock_addresses = self.config_entry.data.get(CONF_LOCK_ADDRESSES, [])
         lock_addresses_str = ", ".join(str(x) for x in current_lock_addresses) if current_lock_addresses else ""
+
+        if user_input is not None:
+            # Re-show what the user typed when validation failed
+            aux_addresses_str = user_input.get(CONF_AUX_ADDRESSES, "")
+        else:
+            current_aux = self.config_entry.data.get(
+                CONF_AUX_ADDRESSES, DEFAULT_AUX_ADDRESSES
+            )
+            aux_addresses_str = ", ".join(str(x) for x in current_aux)
 
         # Show current settings with BOX mode for number inputs
         return self.async_show_form(
@@ -306,6 +358,18 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                             type=TextSelectorType.TEXT,
                         )
                     ),
+                    # suggested_value only (no default): clearing the field
+                    # must remove the buttons, not restore the old value
+                    vol.Optional(
+                        CONF_AUX_ADDRESSES,
+                        description={
+                            "suggested_value": aux_addresses_str
+                        },
+                    ): TextSelector(
+                        TextSelectorConfig(
+                            type=TextSelectorType.TEXT,
+                        )
+                    ),
                     vol.Optional(
                         CONF_GATEWAY_ADDRESS,
                         default=self.config_entry.data.get(CONF_GATEWAY_ADDRESS, ""),
@@ -323,9 +387,11 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     ),
                 }
             ),
+            errors=errors,
             description_placeholders={
                 "public_ip_hint": "Your public IP address for video streaming (required for NAT traversal). Leave empty to auto-detect.",
                 "lock_addresses_hint": "OpenWebNet addresses for each lock (comma-separated, e.g. '0, 1, 6'). Leave empty to use lock_id (1, 2, 3...).",
+                "aux_addresses_hint": "OpenWebNet addresses for auxiliary activations such as the stair light (comma-separated, e.g. '20'). Leave empty for none.",
             },
         )
 
