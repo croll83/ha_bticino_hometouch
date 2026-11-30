@@ -2,6 +2,10 @@
 
 Tutte le modifiche significative a questo progetto saranno documentate in questo file.
 
+## [4.6.0] - 2026-11-30
+
+Release stabile della 4.6.0b1: luce scale provata su impianto reale da antonio-pier (issue #2).
+
 ## [4.6.0b1] - 2026-11-29
 
 ### Aggiunto
