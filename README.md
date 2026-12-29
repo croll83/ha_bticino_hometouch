@@ -12,7 +12,7 @@ For the Classe 300X, support is limited to:
 - ✅ **Doorbell / incoming-call sensor**.
 - ❌ **Camera / video is NOT supported** on the 300X (different media path — it did not work).
 
-Setup is identical: just enter your BTicino account **email + password**. The integration auto-provisions a dedicated device and TLS certificate for the 300X realm (no root, no emulator, no manual certificate extraction). Set **Number of locks** to match your gates (e.g. `2`) and, if the default addresses don't match, set the lock addresses in the integration options (OpenWebNet WHERE, e.g. `20, 22`).
+Setup is identical: just enter your BTicino account **email + password**. The integration auto-provisions a dedicated device and TLS certificate for the 300X realm (no root, no emulator, no manual certificate extraction). Set **Number of locks** to match your gates (e.g. `2`) and check the lock addresses in the integration options (OpenWebNet WHERE): a new Classe 300X entry starts with `20, 21, ...`, change them if yours differ (e.g. `20, 22`). With a wrong address the monitor may light its key and Home Assistant reports success, but the door stays closed.
 
 ## ⚠️ Known Limitations
 

@@ -35,6 +35,7 @@ from .const import (
     DEFAULT_DEVICE_TYPE,
     DEVICE_TYPE_HOMETOUCH,
     DEVICE_TYPE_CLASSE300X,
+    CLASSE300X_FIRST_LOCK_ADDRESS,
     PRJ_NAME_BY_TYPE,
     CONF_SIP_SERVER,
     CONF_SIP_PORT,
@@ -120,6 +121,16 @@ def parse_aux_addresses(value: str) -> list[int]:
     return addresses
 
 
+def initial_lock_addresses(device_type: str, num_locks: int) -> list[int]:
+    """Lock addresses for a new entry, shown and editable in the options.
+
+    Classe 300X: 20, 21, 22... Other devices: empty (lock_id is the address).
+    """
+    if device_type == DEVICE_TYPE_CLASSE300X:
+        return [CLASSE300X_FIRST_LOCK_ADDRESS + i for i in range(num_locks)]
+    return list(DEFAULT_LOCK_ADDRESSES)
+
+
 async def validate_and_provision(
     hass: HomeAssistant, data: dict[str, Any]
 ) -> dict[str, Any]:
@@ -182,6 +193,7 @@ async def validate_and_provision(
         CONF_CERT_EXPIRY: result.cert_expiry.isoformat(),
         # Lock commands (default to type A)
         CONF_LOCK_COMMANDS: ["A"] * num_locks,
+        CONF_LOCK_ADDRESSES: initial_lock_addresses(device_type, num_locks),
         # Gateway address placeholder (will be discovered or set later)
         CONF_GATEWAY_ADDRESS: data.get(CONF_GATEWAY_MAC, ""),
         # Apartment code for door unlock commands

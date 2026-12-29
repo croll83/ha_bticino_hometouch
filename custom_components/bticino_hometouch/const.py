@@ -99,4 +99,7 @@ DEVICE_TYPE_CLASSE300X = "classe300x"
 DEFAULT_DEVICE_TYPE = DEVICE_TYPE_HOMETOUCH
 # prj_name header + SIP recipient user per device type
 PRJ_NAME_BY_TYPE = {DEVICE_TYPE_HOMETOUCH: "MHT", DEVICE_TYPE_CLASSE300X: "C3X"}
+# First lock address (OpenWebNet WHERE) written to new Classe 300X entries. The
+# lock_id fallback (1, 2, 3...) got a 200 OK but opened nothing there (issue #6)
+CLASSE300X_FIRST_LOCK_ADDRESS = 20
 SIP_RECIPIENT_BY_TYPE = {DEVICE_TYPE_HOMETOUCH: "MHT", DEVICE_TYPE_CLASSE300X: "c300x"}
