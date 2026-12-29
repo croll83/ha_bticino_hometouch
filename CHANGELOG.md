@@ -2,6 +2,12 @@
 
 Tutte le modifiche significative a questo progetto saranno documentate in questo file.
 
+## [Non rilasciato]
+
+### Modificato
+
+- **Classe 300X, indirizzo serratura iniziale** (issue #6): una nuova configurazione parte con gli indirizzi `20, 21, ...` (uno per serratura), visibili e modificabili nelle opzioni. Prima il campo restava vuoto e veniva usato `1, 2, ...`: il monitor accendeva la chiave e HA riceveva 200 OK, ma la porta non si apriva. Le configurazioni esistenti e gli HomeTouch non cambiano.
+
 ## [4.6.0] - 2026-11-30
 
 Release stabile della 4.6.0b1: luce scale provata su impianto reale da antonio-pier (issue #2).
