@@ -2,7 +2,7 @@
 
 Tutte le modifiche significative a questo progetto saranno documentate in questo file.
 
-## [Non rilasciato]
+## [4.6.1] - 2026-12-29
 
 ### Modificato
 
