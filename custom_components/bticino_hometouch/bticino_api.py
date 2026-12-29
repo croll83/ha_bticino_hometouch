@@ -468,7 +468,13 @@ def _generate_key_and_csr(common_name: str) -> tuple[bytes, str]:
                     x509.NameAttribute(NameOID.LOCALITY_NAME, "Varese"),
                     x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Bticino spa"),
                     x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, "DSI-PQS"),
-                    x509.NameAttribute(NameOID.COMMON_NAME, common_name),
+                    # The CN must be the full SIP account. With a long email it
+                    # exceeds the 64 characters of X.509 that cryptography
+                    # enforces, but BTicino signs it anyway: the official app's
+                    # own certificates have 80+ characters (issue #7).
+                    x509.NameAttribute(
+                        NameOID.COMMON_NAME, common_name, _validate=False
+                    ),
                 ]
             )
         )

@@ -2,6 +2,12 @@
 
 Tutte le modifiche significative a questo progetto saranno documentate in questo file.
 
+## [4.6.2] - 2026-12-29
+
+### Risolto
+
+- **Configurazione fallita con email lunghe** (issue #7): se l'account SIP superava 64 caratteri (email oltre 29 circa) la creazione del certificato si fermava con `ValueError`. Il limite era solo della libreria `cryptography`: BTicino firma anche nomi più lunghi, come quelli dell'app ufficiale. Il client "HomeAssistant" rimasto nel cloud dal tentativo fallito viene riutilizzato.
+
 ## [4.6.1] - 2026-12-29
 
 ### Modificato
